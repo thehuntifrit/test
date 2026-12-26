@@ -435,6 +435,17 @@ export function renderMaintenanceStatus(): void {
 
   telopPanels.forEach(p => {
     p.textContent = "";
+    if (hasAppUpdate) {
+      const msgSpan = document.createElement("span");
+      msgSpan.textContent = "新しいバージョンがあります";
+      const reloadBtn = document.createElement("button");
+      reloadBtn.type = "button";
+      reloadBtn.className = "appnav-reload-btn";
+      reloadBtn.textContent = "再読み込み";
+      reloadBtn.addEventListener("click", () => window.location.reload());
+      p.append(msgSpan, reloadBtn);
+      return;
+    }
     const msgSpan = document.createElement("span");
     if (telopMsg) {
       const parts = telopMsg.split(/\/\/|<br>/i);
@@ -454,7 +465,7 @@ export function renderMaintenanceStatus(): void {
     .forEach(btn => btn.classList.toggle("has-alert", hasMaintenance));
 
   document.querySelectorAll(`.appnav-btn[data-nav-id="telop"]`)
-    .forEach(btn => btn.classList.toggle("has-alert", state.hasUnreadTelop));
+    .forEach(btn => btn.classList.toggle("has-alert", state.hasUnreadTelop || hasAppUpdate));
 
   const errorLogCount = (window as any).errorLog ? (window as any).errorLog.length : 0;
   const hasError = errorLogCount > 0;
@@ -1821,9 +1832,36 @@ function attachGlobalEventListeners(): void {
   }, { passive: true });
 }
 
+let hasAppUpdate = false;
+let lastVersionCheckAt = 0;
+const VERSION_CHECK_INTERVAL_MS = 300000;
+
+async function checkAppVersion(): Promise<void> {
+  if ((import.meta as any).env?.DEV || hasAppUpdate) return;
+  const now = Date.now();
+  if (now - lastVersionCheckAt < 60000) return;
+  lastVersionCheckAt = now;
+  try {
+    const res = await fetch("./version.json", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && typeof data.version === "string" && data.version !== __APP_VERSION__) {
+      hasAppUpdate = true;
+      renderMaintenanceStatus();
+    }
+  } catch {
+    // ネットワーク一時エラーは無視
+  }
+}
+
 // ─── イベント ───────────────────────────────────────────
 function initAppEventListeners(): void {
   maintenanceSignal.subscribe(() => renderMaintenanceStatus());
+  void checkAppVersion();
+  window.setInterval(() => void checkAppVersion(), VERSION_CHECK_INTERVAL_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) void checkAppVersion();
+  });
 
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) {

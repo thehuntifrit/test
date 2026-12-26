@@ -590,6 +590,29 @@
   line-height: 1.6;
 }
 
+.js-telop-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.appnav-reload-btn {
+  padding: 4px 10px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text-hi);
+  background: var(--c-surface-sel);
+  border: 1px solid var(--c-border-sel);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.appnav-reload-btn:hover {
+  background: var(--c-surface-ho);
+}
+
 .js-maintenance-content.is-maint-time {
   font-family: var(--font-mono);
   font-size: 24px;

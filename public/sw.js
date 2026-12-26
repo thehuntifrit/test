@@ -77,6 +77,10 @@ self.addEventListener('fetch', (event) => {
   }
 
   const pathname = url.pathname;
+  if (pathname.endsWith('/version.json')) {
+    return;
+  }
+
   const isImmutableAsset =
     pathname.includes('/maps/') ||
     pathname.includes('/icon/') ||
