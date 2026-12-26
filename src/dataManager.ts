@@ -46,7 +46,7 @@ export const CONFIG = {
     TOAST_DURATION: 4000,
     CLICK_THRESHOLD: 1000,
     DEBOUNCE_DELAY: 100,
-    BREAKPOINT_PC: 1024,
+    BREAKPOINT_PC: 900,
     NOTIFICATION_OFFSET_MS: 120000,
     MAINTENANCE_SHOW_BEFORE_MS: 604800000,
     MAINTENANCE_SHOW_AFTER_MS: 345600000,
@@ -773,7 +773,14 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
                     initialLoadState.maintenance = true;
                     if (!state.maintenance) {
                         loadMaintenance().then(fallback => {
-                            if (fallback) state.maintenance = fallback;
+                            if (fallback && !state.maintenance) {
+                                state.maintenance = fallback;
+                                checkTelopUnread(fallback.message);
+                                calculateMobsPrioritized(state.mobs, fallback);
+                                filterSignal.notify();
+                                mobsTickChannel.emit();
+                                maintenanceSignal.set(fallback);
+                            }
                         });
                     }
                 }
@@ -894,19 +901,23 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
                 changedKeys.add(key);
             }
         }
+        for (const key of Array.from(lastLocSig.keys())) {
+            if (!(key in locationsMap)) {
+                lastLocSig.delete(key);
+                changedKeys.add(key);
+            }
+        }
 
-        const affectedAreas = new Set(Object.keys(locationsMap).map(k => k.split('_')[0]));
+        const affectedAreas = new Set(Array.from(changedKeys).map(k => k.split('_')[0]));
 
         state.mobs.forEach(m => {
             if (affectedAreas.has(m.area)) {
                 const instance = m.No % 10;
                 const key = `${m.area}_${instance}`;
                 const dyn = locationsMap[key];
-                if (dyn) {
-                    m.spawn_cull_status = dyn;
-                    if (state.initialLoadComplete && changedKeys.has(key)) {
-                        updatedMobNos.push(m.No);
-                    }
+                m.spawn_cull_status = dyn || {};
+                if (state.initialLoadComplete && changedKeys.has(key)) {
+                    updatedMobNos.push(m.No);
                 }
             }
         });
@@ -970,7 +981,8 @@ let serverUpCacheSrc: any = null;
 let serverUpCacheMs = 0;
 
 function getServerUpMs(): number {
-    const src = getState().maintenance?.serverUp;
+    const maint = getState().maintenance;
+    const src = maint?.serverUp || maint?.end;
     if (src !== serverUpCacheSrc) {
         serverUpCacheSrc = src;
         serverUpCacheMs = src ? new Date(src).getTime() : 0;

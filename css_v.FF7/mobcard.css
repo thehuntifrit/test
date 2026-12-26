@@ -577,11 +577,6 @@
   }
 }
 
-.mobcard-highlight .mobcard-value,
-.mobcard-value.text-yellow {
-  color: var(--c-gold) !important;
-}
-
 .condition-text {
   font-size: 13px;
   color: var(--c-text-sel);

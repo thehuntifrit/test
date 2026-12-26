@@ -691,7 +691,7 @@ function scheduleRecheck(mobNo: number, key: string, delayMs: number): void {
 
 function fireNotification(mob: Mob, kind: "before" | "at"): void {
     const body = kind === "before" ? `まもなく（2分前）` : `時間なう！`;
-    if (window.innerWidth >= 1024) {
+    if (window.innerWidth >= CONFIG.BREAKPOINT_PC) {
         sendBrowserNotification(`【POP info】 ${mob.name}`, body);
     } else {
         playNotificationSound();

@@ -549,7 +549,6 @@
 }
 
 .appnav-search-input:focus {
-  background-image: var(--dash-line);
   box-shadow: none;
 }
 

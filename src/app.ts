@@ -2,7 +2,7 @@ import { getState, loadBaseMobData, startRealtime, setOpenMobCardNo, setUserId, 
 import { calculateRepop, formatDurationColon, formatMMDDHHmm, debounce, getEorzeaTime, getEorzeaMoonInfo, EORZEA_MINUTE_MS, getRemainingSec } from "./cal";
 import { createMobCard, updateProgressBar, updateProgressText, updateExpandablePanel, updateMemoIcon, updateMobCount, updateMapOverlay, createSimpleMobItem, updateSimpleMobItem, initGlobalMagnifier, adjustMemoHeight, preloadMapImages, computeTimeLabel, getSpawnCountInfo } from "./mobCard";
 import { getGroupKey, GROUP_LABELS, getSortedFilteredMobs, getFilteredMobs, invalidateFilterCache, invalidateSortCache, hasMobSortKeyChanged, rememberMobSortKeys } from "./mobSorter";
-import { closeReportModal, openAuthModal, openReportModal, initModal } from "./modal";
+import { openAuthModal, openReportModal, initModal } from "./modal";
 import { handleAreaFilterClick, initAppNav, togglePanel, closePanel, setActiveNavItem, checkAndNotify, updateErrorPanel, dismissSearch } from "./sidebar";
 import { initializeAuth, getUserData, submitReport, submitMemo, toggleCrushStatus, isRealtimeConnected, isPrimaryRealtimeConnected, lastAuthFatalError } from "./server";
 import "./perfProbe";
@@ -1343,7 +1343,7 @@ function renderDetailPane(): void {
       }
     }
     pane.classList.add("is-active");
-    if (window.innerWidth < 1024) {
+    if (window.innerWidth < CONFIG.BREAKPOINT_PC) {
       document.body.classList.add('body-lock');
     }
   } else {
@@ -1353,7 +1353,7 @@ function renderDetailPane(): void {
     }
     if (detailContainer.dataset.renderedMobNo !== "none") {
       if (cardEl) unobserveCard(cardEl);
-      detailContainer.innerHTML = window.innerWidth >= 1024 ? '<div class="text-center text-gray-500 mt-20 text-sm">モブを選択すると詳細が表示されます</div>' : "";
+      detailContainer.innerHTML = window.innerWidth >= CONFIG.BREAKPOINT_PC ? '<div class="text-center text-gray-500 mt-20 text-sm">モブを選択すると詳細が表示されます</div>' : "";
       detailContainer.dataset.renderedMobNo = "none";
     }
     pane.classList.remove("is-active");
@@ -1599,7 +1599,6 @@ async function handleReportSubmit(e: Event): Promise<void> {
   const timeISO = (form.elements.namedItem("kill-time") as HTMLInputElement).value;
   const result = await submitReport(mobNo, timeISO);
   handleReportResult(result);
-  if (result.success) closeReportModal();
 }
 
 // ─── スポーン操作 ───────────────────────────────────────
@@ -1788,6 +1787,8 @@ function attachGlobalEventListeners(): void {
         // 楽観的更新: 即時反映
         const mobMap = getMobMap();
         const mob = mobMap?.get(String(mobNo));
+        const prevMemoText = mob?.memo_text;
+        const prevMemoUpdatedAt = mob?.memo_updated_at;
         if (mob) {
           mob.memo_text = value;
           mob.memo_updated_at = Math.floor(serverNow() / 1000);
@@ -1797,7 +1798,16 @@ function attachGlobalEventListeners(): void {
           }
         }
 
-        await submitMemo(mobNo, value);
+        const result = await submitMemo(mobNo, value);
+        if (!result.success && mob) {
+          mob.memo_text = prevMemoText;
+          mob.memo_updated_at = prevMemoUpdatedAt;
+          input.value = prevMemoText || '';
+          const cards = cardCache.get(String(mobNo));
+          if (cards) {
+            cards.forEach(card => updateCardFull(card, mob));
+          }
+        }
       }
     }
   });
@@ -1834,12 +1844,12 @@ function attachGlobalEventListeners(): void {
 
 let hasAppUpdate = false;
 let lastVersionCheckAt = 0;
-const VERSION_CHECK_INTERVAL_MS = 300000;
+const VERSION_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 async function checkAppVersion(): Promise<void> {
   if ((import.meta as any).env?.DEV || hasAppUpdate) return;
   const now = Date.now();
-  if (now - lastVersionCheckAt < 60000) return;
+  if (now - lastVersionCheckAt < VERSION_CHECK_INTERVAL_MS) return;
   lastVersionCheckAt = now;
   try {
     const res = await fetch("./version.json", { cache: "no-store" });

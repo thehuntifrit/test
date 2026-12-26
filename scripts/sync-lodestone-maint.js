@@ -208,10 +208,31 @@ async function main() {
     return;
   }
 
+  const nowMs = Date.now();
   const currentStartMs = current.start ? Date.parse(current.start) : 0;
   const nextStartMs = Date.parse(times.start);
-  if (currentStartMs && nextStartMs < currentStartMs) {
+  const isCurrentFutureScheduled = currentStartMs > nowMs && current.sourceKind === "maintenance";
+  const isTargetImmediateOrRecovery = target.kind === "partial_or_emergency" || target.kind === "recovery";
+  const shouldOverrideFutureWithImmediate = isCurrentFutureScheduled && isTargetImmediateOrRecovery && nextStartMs <= nowMs;
+
+  if (currentStartMs && nextStartMs < currentStartMs && !shouldOverrideFutureWithImmediate) {
     console.log("既存のメンテナンス開始時刻より古い記事のためスキップします。");
+    return;
+  }
+
+  if (shouldOverrideFutureWithImmediate) {
+    const currentServerUpMs = current.serverUp ? Date.parse(current.serverUp) : 0;
+    const nextServerUpMs = Date.parse(times.end);
+    if (currentServerUpMs && nextServerUpMs <= currentServerUpMs) {
+      console.log("既存の serverUp より古いためスキップします。");
+      return;
+    }
+    const serverUpOnlyPayload = {
+      serverUp: times.end,
+      sourceId: target.id
+    };
+    await docRef.set(serverUpOnlyPayload, { merge: true });
+    console.log("未来の予定メンテを維持したまま serverUp のみ更新しました。", serverUpOnlyPayload);
     return;
   }
 

@@ -257,7 +257,6 @@ body {
 }
 
 .report-modal-backdrop .modal-content-base {
-  max-width: 400px;
   padding: 18px 16px 20px;
 }
 
@@ -284,7 +283,6 @@ body {
   }
 
   .report-modal-backdrop .modal-content-base {
-    max-width: 420px;
     padding: 22px 24px 24px;
   }
 }

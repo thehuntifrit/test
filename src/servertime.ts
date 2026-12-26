@@ -56,6 +56,10 @@ async function syncTime(): Promise<void> {
             offset = best.offset;
             hasSynced = true;
             retryDelayMs = 2000;
+            if (retryTimer) {
+                clearTimeout(retryTimer);
+                retryTimer = null;
+            }
             syncListeners.forEach(cb => { try { cb(); } catch { /* 通知側の失敗は無視 */ } });
         } else if (!hasSynced) {
             if (retryTimer) clearTimeout(retryTimer);
