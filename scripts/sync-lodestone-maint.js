@@ -161,7 +161,11 @@ async function main() {
 
   let times = null;
   if (target.url) {
-    const pageRes = await fetch(target.url);
+    const parsedUrl = new URL(target.url);
+    if (parsedUrl.origin !== "https://jp.finalfantasyxiv.com" || !parsedUrl.pathname.startsWith("/lodestone/")) {
+      throw new Error(`許可されていない記事URLです: ${target.url}`);
+    }
+    const pageRes = await fetch(parsedUrl.href);
     if (!pageRes.ok) {
       throw new Error(`記事ページ取得失敗: HTTP ${pageRes.status}`);
     }
