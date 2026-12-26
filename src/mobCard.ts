@@ -848,8 +848,8 @@ export function updateMapOverlay(card: HTMLElement, mob: Mob, precomputed?: Spaw
         });
       }
       setHtml(timeEl, latest > 0
-        ? `<span class="map-update-label">更新：</span>${colonRaw(formatMMDDHHmm(latest))}`
-        : `<span class="map-update-label">更新：</span>${colonRaw("--/-- --:--")}`);
+        ? `<span class="map-update-label">最終更新：</span>${colonRaw(formatMMDDHHmm(latest))}`
+        : `<span class="map-update-label">最終更新：</span>${colonRaw("--/-- --:--")}`);
     }
 
     const myId = getState().lodestoneId || "";
